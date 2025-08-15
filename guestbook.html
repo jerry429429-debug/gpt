@@ -1,0 +1,259 @@
+<!doctype html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>방명록</title>
+  <meta name="description" content="브라우저에 저장되는 간단한 방명록" />
+  <style>
+    :root{
+      --bg: #0f1221;
+      --card: #161a2f;
+      --text: #e8ebff;
+      --muted: #a9b0d9;
+      --accent: #7aa2ff;
+      --accent-2: #9d7aff;
+      --ring: #7aa2ff55;
+      --radius: 14px;
+      --shadow: 0 10px 30px rgba(0,0,0,.35);
+      --container: 980px;
+    }
+    *{box-sizing:border-box}
+    body{
+      margin:0; background: radial-gradient(1200px 800px at 70% -10%, #1b2140 0%, var(--bg) 55%);
+      color:var(--text); font-family: ui-sans-serif, system-ui, -apple-system, "Noto Sans KR", Segoe UI, Roboto, Helvetica, Arial;
+      line-height:1.5;
+    }
+    a{color:inherit; text-decoration:none}
+    .container{max-width:var(--container); margin:0 auto; padding:0 20px}
+    header{
+      position:sticky; top:0; z-index:10;
+      backdrop-filter: saturate(180%) blur(12px);
+      background: linear-gradient(180deg, rgba(15,18,33,.85), rgba(15,18,33,.4));
+      border-bottom: 1px solid rgba(255,255,255,.06);
+    }
+    .nav{display:flex; align-items:center; justify-content:space-between; height:64px}
+    .brand{display:flex; align-items:center; gap:10px; font-weight:700}
+    .brand-badge{width:28px; height:28px; border-radius:8px; background:linear-gradient(135deg, var(--accent), var(--accent-2)); box-shadow:var(--shadow)}
+    main{padding:42px 0 60px}
+    h1{font-size: clamp(24px, 4vw, 40px); margin:.2em 0 .4em}
+    .lead{color:var(--muted); margin:0 0 18px}
+    .card{background:linear-gradient(180deg, rgba(255,255,255,.03), rgba(255,255,255,.01));
+      border:1px solid rgba(255,255,255,.08); border-radius:var(--radius); box-shadow:var(--shadow); padding:18px}
+    label{display:block; font-weight:600; margin:14px 0 6px}
+    input, textarea{
+      width:100%; padding:12px 14px; border-radius:10px; border:1px solid rgba(255,255,255,.14);
+      background:#0e1226; color:var(--text)
+    }
+    input:focus, textarea:focus{outline:2px solid var(--ring)}
+    .row{display:grid; gap:12px; grid-template-columns: 1fr 1fr}
+    @media (max-width:720px){ .row{grid-template-columns: 1fr} }
+    .actions{display:flex; gap:10px; flex-wrap:wrap; margin-top:12px}
+    .btn{
+      border:1px solid rgba(255,255,255,.18); background:linear-gradient(180deg, #ffffff, #eaefff);
+      color:#0e1630; border-radius:12px; padding:10px 14px; font-weight:700; cursor:pointer
+    }
+    .btn.secondary{background:transparent; color:var(--text)}
+    .btn.danger{background:#ff5c5c; color:#0b0f1f; border:none}
+    .hint{color:var(--muted); font-size:14px; margin-top:6px}
+    .toolbar{display:flex; gap:10px; flex-wrap:wrap; align-items:center; margin:18px 0}
+    .toolbar input{max-width:260px}
+    .empty{color:var(--muted); padding:20px; text-align:center}
+    .entry{border:1px solid rgba(255,255,255,.08); border-radius:12px; padding:14px; margin:10px 0;
+      background:linear-gradient(180deg, rgba(255,255,255,.02), rgba(255,255,255,.01))}
+    .entry .meta{display:flex; gap:8px; flex-wrap:wrap; color:var(--muted); font-size:14px}
+    .entry .name{font-weight:700}
+    .entry .msg{margin:8px 0 0; white-space:pre-wrap}
+    .entry .controls{display:flex; gap:8px; margin-top:10px}
+    .pill{display:inline-flex; align-items:center; gap:8px; padding:6px 10px; border:1px solid rgba(255,255,255,.12);
+      border-radius:999px; color:var(--muted); background:rgba(22,26,47,.6)}
+    footer{padding:36px 0; color:var(--muted); border-top:1px solid rgba(255,255,255,.08)}
+  </style>
+</head>
+<body>
+  <header>
+    <div class="container nav">
+      <div class="brand">
+        <span class="brand-badge" aria-hidden="true"></span>
+        <a href="index.html">프로젝트 이름</a>
+      </div>
+      <div class="pill" aria-hidden="true">📝 방명록</div>
+    </div>
+  </header>
+
+  <main class="container">
+    <h1>방명록</h1>
+    <p class="lead">한 마디 남겨주세요. 이 버전은 브라우저 내부 저장을 사용해요(로컬 전용).</p>
+
+    <section class="card" aria-labelledby="write-title">
+      <h2 id="write-title" style="margin:0 0 6px; font-size:20px">새 글 남기기</h2>
+      <form id="form">
+        <div class="row">
+          <div>
+            <label for="name">이름</label>
+            <input id="name" name="name" required maxlength="40" placeholder="홍길동" />
+          </div>
+          <div>
+            <label for="pw">수정/삭제 비밀번호 <span class="hint">(브라우저에 해시로만 저장)</span></label>
+            <input id="pw" name="pw" type="password" required minlength="4" maxlength="32" placeholder="4~32자" />
+          </div>
+        </div>
+
+        <label for="msg">메시지</label>
+        <textarea id="msg" name="msg" rows="5" required maxlength="500" placeholder="최대 500자"></textarea>
+        <div class="hint"><span id="count">0</span>/500</div>
+
+        <div class="actions">
+          <button class="btn" type="submit">등록</button>
+          <button class="btn secondary" type="reset">초기화</button>
+        </div>
+      </form>
+    </section>
+
+    <div class="toolbar">
+      <input id="search" placeholder="이름/내용 검색" />
+      <button class="btn secondary" id="export">내보내기(JSON)</button>
+      <label class="btn secondary" for="importFile" style="cursor:pointer">가져오기(JSON)</label>
+      <input id="importFile" type="file" accept="application/json" style="display:none" />
+      <button class="btn danger" id="wipe">전체 삭제</button>
+    </div>
+
+    <section id="list" aria-live="polite"></section>
+    <div class="empty" id="empty" hidden>아직 글이 없습니다. 첫 글을 남겨보세요!</div>
+  </main>
+
+  <footer>
+    <div class="container">
+      © <span id="year"></span> 방명록 — 이 브라우저에만 저장됩니다.
+    </div>
+  </footer>
+
+  <script>
+    const $ = (sel) => document.querySelector(sel);
+    const storeKey = 'guestbookEntries.v1';
+    const hash = async (text) => {
+      const enc = new TextEncoder().encode(text);
+      const buf = await crypto.subtle.digest('SHA-256', enc);
+      return [...new Uint8Array(buf)].map(b => b.toString(16).padStart(2,'0')).join('');
+    };
+    const nowKST = () => {
+      try{
+        const f = new Intl.DateTimeFormat('ko-KR', { timeZone:'Asia/Seoul', dateStyle:'medium', timeStyle:'short' });
+        return f.format(new Date());
+      }catch{ return new Date().toLocaleString('ko-KR'); }
+    };
+    const load = () => { try{ return JSON.parse(localStorage.getItem(storeKey)) || []; } catch{ return []; } };
+    const save = (arr) => localStorage.setItem(storeKey, JSON.stringify(arr));
+    let entries = load();
+
+    const listEl = $('#list');
+    const emptyEl = $('#empty');
+
+    function escapeHTML(s){ return s.replace(/[&<>"']/g, (m)=>({ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;' }[m])); }
+    function linkify(text){ return text.replace(/https?:\/\/[^\s]+/g, (u)=>`<a href="${u}" target="_blank" rel="noopener">${u}</a>`); }
+
+    function render(filter=''){
+      listEl.innerHTML = '';
+      const normalized = filter.trim().toLowerCase();
+      const view = entries.slice().reverse().filter(e => !normalized ||
+        e.name.toLowerCase().includes(normalized) || e.msg.toLowerCase().includes(normalized));
+      if(view.length === 0){ emptyEl.hidden = false; return; }
+      emptyEl.hidden = true;
+      for(const e of view){
+        const item = document.createElement('article');
+        item.className = 'entry';
+        item.setAttribute('data-id', e.id);
+        item.innerHTML = `
+          <div class="meta">
+            <span class="name">${escapeHTML(e.name)}</span>
+            <span>•</span>
+            <time>${e.updatedAt ? `수정 ${escapeHTML(e.updatedAt)}` : escapeHTML(e.createdAt)}</time>
+          </div>
+          <div class="msg">${linkify(escapeHTML(e.msg))}</div>
+          <div class="controls">
+            <button class="btn secondary" data-action="edit">수정</button>
+            <button class="btn danger" data-action="delete">삭제</button>
+          </div>`;
+        listEl.appendChild(item);
+      }
+    }
+
+    const form = document.getElementById('form');
+    const count = document.getElementById('count');
+    const msg = document.getElementById('msg');
+    const nameEl = document.getElementById('name');
+    const pwEl = document.getElementById('pw');
+
+    msg.addEventListener('input', ()=> count.textContent = msg.value.length);
+    count.textContent = msg.value.length;
+
+    form.addEventListener('submit', async (e)=>{
+      e.preventDefault();
+      const name = nameEl.value.trim();
+      const message = msg.value.trim();
+      const pw = pwEl.value;
+      if(!name || !message || !pw){ alert('이름/메시지/비밀번호를 입력해주세요.'); return; }
+      if(message.length > 500){ alert('메시지는 500자 이내로 작성해주세요.'); return; }
+      const pwHash = await hash(pw);
+      const entry = { id: crypto.randomUUID(), name, msg: message, pwHash, createdAt: nowKST(), updatedAt: null };
+      entries.push(entry);
+      save(entries);
+      form.reset();
+      count.textContent = '0';
+      render(document.getElementById('search').value);
+    });
+
+    document.getElementById('search').addEventListener('input', (e)=> render(e.target.value));
+
+    document.getElementById('export').addEventListener('click', ()=>{
+      const blob = new Blob([JSON.stringify(entries, null, 2)], {type:'application/json'});
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a'); a.href = url; a.download = `guestbook-${new Date().toISOString().slice(0,10)}.json`; a.click();
+      URL.revokeObjectURL(url);
+    });
+
+    document.getElementById('importFile').addEventListener('change', async (e)=>{
+      const file = e.target.files[0]; if(!file) return;
+      try{
+        const text = await file.text();
+        const data = JSON.parse(text);
+        if(!Array.isArray(data)) throw new Error('형식 오류');
+        const ok = data.every(d => d.id && d.name && d.msg);
+        if(!ok) throw new Error('필드 누락');
+        entries = data; save(entries); render(document.getElementById('search').value); alert('가져오기가 완료되었습니다.');
+      }catch(err){ alert('가져오기에 실패했습니다: ' + err.message); }
+      finally{ e.target.value = ''; }
+    });
+
+    document.getElementById('wipe').addEventListener('click', ()=>{
+      if(confirm('정말 전체 삭제할까요? 이 브라우저의 데이터가 모두 지워집니다.')){
+        entries = []; save(entries); render(document.getElementById('search').value);
+      }
+    });
+
+    listEl.addEventListener('click', async (e)=>{
+      const btn = e.target.closest('button'); if(!btn) return;
+      const action = btn.dataset.action;
+      const item = btn.closest('.entry'); const id = item?.dataset.id;
+      const idx = entries.findIndex(x => x.id === id); if(idx === -1) return;
+      const inputPw = prompt(action === 'delete' ? '삭제 비밀번호를 입력하세요' : '수정 비밀번호를 입력하세요');
+      if(inputPw === null) return;
+      const ok = await hash(inputPw) === entries[idx].pwHash;
+      if(!ok){ alert('비밀번호가 올바르지 않습니다.'); return; }
+      if(action === 'delete'){
+        if(confirm('정말 삭제할까요?')){ entries.splice(idx,1); save(entries); render(document.getElementById('search').value); }
+      }else if(action === 'edit'){
+        const newMsg = prompt('수정할 내용을 입력하세요', entries[idx].msg);
+        if(newMsg === null) return;
+        const trimmed = newMsg.trim();
+        if(!trimmed){ alert('내용이 비어있습니다.'); return; }
+        if(trimmed.length > 500){ alert('메시지는 500자 이내로 작성해주세요.'); return; }
+        entries[idx].msg = trimmed; entries[idx].updatedAt = nowKST(); save(entries); render(document.getElementById('search').value);
+      }
+    });
+
+    function init(){ document.getElementById('year').textContent = new Date().getFullYear(); render(); }
+    init();
+  </script>
+</body>
+</html>
